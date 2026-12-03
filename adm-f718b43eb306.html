@@ -137,7 +137,7 @@ function drawChart(){
     x.fillStyle=d.rev?"#9a6b34":"#e8e0d9";
     x.beginPath();x.roundRect(bx,by,bw,Math.max(h,3),4);x.fill();
     if(d.rev)x.fillStyle="#1d1a18",x.fillText(Math.round(d.rev/100)/10+"k",bx+bw/2,by-5);
-    x.fillStyle="#7a726c";x.fillText(d.k.slice(8)+"/"+d.k.slice(5,7),bx+bw/2,H-10);
+    if(W>=520||i%3===2||i===13){x.fillStyle="#7a726c";x.fillText(d.k.slice(8)+"/"+d.k.slice(5,7),bx+bw/2,H-10)}
   });
 }
 // ===== الطلبات =====
