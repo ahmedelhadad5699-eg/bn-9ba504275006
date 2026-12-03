@@ -77,7 +77,7 @@ const egp=n=>Number(n||0).toLocaleString("en-US")+" ج.م";
 const STATUSES=["بانتظار تأكيد التحويل","مؤكد","قيد التجهيز","تم الشحن","تم التسليم","ملغي"];
 const GOVS=["القاهرة","الجيزة","الإسكندرية","القليوبية","الدقهلية","الشرقية","الغربية","المنوفية","البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","مطروح","شمال سيناء","جنوب سيناء","البحر الأحمر","الوادي الجديد"];
 let PASS=sessionStorage.getItem("bn_pass")||"";
-let ST={pct:50,cap:2000,email:""},LIST=[],ORDERS=[],COUPONS=[],ZONES=[],SUPS=[];
+let ST={pct:50,cap:2000,email:""},CFG={},LIST=[],ORDERS=[],COUPONS=[],ZONES=[],SUPS=[];
 let TAB="home",OQ="",OSF=-1,CQ="",SQ="",SCAT="",SCON="",SCMP="",ZEDIT={};
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2000)}
 async function api(o){o.pass=PASS;const r=await fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});return r.json()}
@@ -87,7 +87,8 @@ async function doLogin(){try{$("lm").innerHTML="";await tryLogin($("pw").value.t
 async function boot(){
   $("loginw").classList.add("hidden");$("mainw").classList.remove("hidden");
   $("view").innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  const[p,o,c,z,s]=await Promise.all([api({action:"listProducts"}),api({action:"listOrders"}),api({action:"listCoupons"}),api({action:"listZones"}),api({action:"listSuppliers"})]);
+  const[p,o,c,z,s,g]=await Promise.all([api({action:"listProducts"}),api({action:"listOrders"}),api({action:"listCoupons"}),api({action:"listZones"}),api({action:"listSuppliers"}),api({action:"getConfig"})]);
+  if(g&&g.ok)CFG=g.cfg;
   if(p.ok){LIST=p.products;if(p.settings)ST=p.settings}
   if(o.ok)ORDERS=o.orders;if(c.ok)COUPONS=c.coupons;if(z.ok)ZONES=z.zones;if(s.ok)SUPS=s.suppliers;
   renderTabs();go(TAB);
@@ -116,7 +117,9 @@ function vHome(){
     <div class="kpi"><span>إجمالي المبيعات</span><b>${egp(rev)}</b></div>
     <div class="kpi"><span>إجمالي العربون المطلوب</span><b>${egp(dep)}</b></div>
   </div>
+  ${(()=>{const mk=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"}).slice(0,7);const mO=live.filter(o=>dayKey(o.time).slice(0,7)===mk);const mR=mO.reduce((a,o)=>a+o.total,0);return `<div class="kpis"><div class="kpi"><span>مبيعات الشهر ده</span><b>${egp(mR)}</b></div><div class="kpi"><span>طلبات الشهر ده</span><b>${mO.length}</b></div></div>`})()}
   <div class="box"><b>مبيعات آخر 14 يوم</b><canvas class="chart" id="ch"></canvas></div>
+  ${(()=>{const cnt={};live.forEach(o=>String(o.items||"").split("\n").forEach(line=>{const m=line.match(/^(.*?)\s+x(\d+)/);if(m){const n=m[1].trim();cnt[n]=(cnt[n]||0)+Number(m[2])}}));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);return top.length?`<div class="box"><b>الأكثر مبيعاً</b>${top.map(([n,q])=>`<div class="it"><div class="inf">${esc(n)}</div><b>${q}</b></div>`).join("")}</div>`:""})()}
   <div class="box"><div class="row"><b class="grow">أحدث الطلبات</b><button class="b sm o" onclick="go('orders')">كل الطلبات</button></div>
   ${ORDERS.slice(0,5).map(o=>oCard(o,true)).join("")||'<p class="sm2" style="margin-top:8px">لسه مفيش طلبات. أول طلب هيظهر هنا.</p>'}</div>`;
   drawChart();
@@ -159,6 +162,7 @@ function oCard(o,compact){
   ${compact?"":`<div class="row" style="margin-top:10px">
     <select class="grow" onchange="chSt('${esc(o.id)}',this.value)">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select>
     ${o.shot?`<button class="b sm o" onclick="viewShot('${esc(o.id)}',this)">صورة التحويل</button>`:""}
+    <button class="b sm o" onclick="printInv('${esc(o.id)}')">فاتورة</button>
     <button class="b sm danger" onclick="delOrder('${esc(o.id)}')">حذف</button>
   </div>`}
   </div>`;
@@ -170,6 +174,7 @@ function vOrders(){
     return true});
   $("view").innerHTML=`
   <div class="search"><input placeholder="ابحث برقم الطلب أو الاسم أو الموبايل" value="${esc(OQ)}" oninput="OQ=this.value;vOrders()"></div>
+  <div class="row" style="margin-bottom:8px"><button class="b sm o" onclick="exportCSV()">تنزيل الطلبات (CSV)</button></div>
   <div class="fchips"><button class="${OSF<0?"on":""}" onclick="OSF=-1;vOrders()">الكل (${ORDERS.length})</button>${STATUSES.map((s,i)=>`<button class="${OSF===i?"on":""}" onclick="OSF=${i};vOrders()">${s} (${ORDERS.filter(o=>stIdx(o.status)===i).length})</button>`).join("")}</div>
   <div class="sm2" style="margin-bottom:8px">${list.length} طلب</div>
   ${list.map(o=>oCard(o)).join("")||'<div class="box"><p class="sm2">مفيش طلبات مطابقة</p></div>'}`;
@@ -185,6 +190,33 @@ async function delOrder(id){
   if(!confirm("حذف الطلب "+id+" نهائيا؟"+(isTest(o)?"":" \nتنبيه: ده طلب حقيقي مش تجريبي.")))return;
   const j=await api({action:"deleteOrder",id});
   if(j.ok){ORDERS=ORDERS.filter(x=>x.id!==id);toast("اتحذف");vOrders()}else toast("متحذفش");
+}
+function exportCSV(){
+  const head=["رقم الطلب","التاريخ","الحالة","الاسم","الموبايل","المحافظة","المدينة","العنوان","المنتجات","الإجمالي","الشحن","العربون","كود الخصم","ملاحظات","المصدر"];
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows=ORDERS.map(o=>[o.id,o.time,o.status,o.name,o.phone,o.gov,o.city,o.addr,o.items,o.total,o.shipping,o.deposit,o.coupon,o.notes,o.source].map(q).join(","));
+  const blob=new Blob(["\ufeff"+head.map(q).join(",")+"\n"+rows.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="baby-nest-orders.csv";a.click();
+  toast("تم تنزيل "+ORDERS.length+" طلب");
+}
+function printInv(id){
+  const o=ORDERS.find(x=>x.id===id);if(!o)return;
+  const w=window.open("","_blank","width=720,height=900");
+  if(!w){toast("المتصفح منع فتح الفاتورة");return}
+  const items=String(o.items||"").split("\n").filter(Boolean).map(t=>"<tr><td>"+esc(t)+"</td></tr>").join("");
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>فاتورة ${esc(o.id)}</title>
+  <style>body{font-family:Tahoma,Arial;padding:28px;color:#1d1a18}h1{font-size:20px;margin:0} .h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1d1a18;padding-bottom:10px;margin-bottom:14px}.m{font-size:13px;color:#555;margin-top:2px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border-bottom:1px solid #ddd;padding:7px;text-align:right;font-size:14px}.tot{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}.big{font-weight:bold;font-size:16px;border-top:2px solid #1d1a18;margin-top:6px;padding-top:8px}.foot{margin-top:26px;font-size:12px;color:#777;border-top:1px dashed #bbb;padding-top:10px}</style>
+  <div class="h"><div><h1>Baby Nest</h1><div class="m">فاتورة طلب · سراير ومستلزمات أطفال</div></div><div class="m">${esc(o.time)}<br>${esc(o.id)}</div></div>
+  <div style="font-size:14px;line-height:1.7"><b>${esc(o.name)}</b> · ${esc(o.phone)}<br>${esc(o.gov)} - ${esc(o.city)}<br>${esc(o.addr)}</div>
+  <table><tr><th>المنتجات</th></tr>${items}</table>
+  <div class="tot"><span>الإجمالي</span><span>${egp(o.total)}</span></div>
+  ${o.shipping?`<div class="tot"><span>منها شحن</span><span>${egp(o.shipping)}</span></div>`:""}
+  ${o.coupon?`<div class="tot"><span>خصم (${esc(o.coupon)})</span><span>- ${egp(o.discount)}</span></div>`:""}
+  <div class="tot big"><span>المدفوع عربون</span><span>${egp(o.deposit)}</span></div>
+  <div class="tot"><span>المتبقي عند الاستلام</span><span>${egp(Math.max(0,o.total-o.deposit))}</span></div>
+  ${o.notes?`<div style="font-size:12px;color:#555;margin-top:10px">ملاحظات: ${esc(o.notes)}</div>`:""}
+  <div class="foot">الحالة: ${esc(o.status)} · شكراً لتعاملكم مع Baby Nest · للتواصل: واتساب المتجر</div></body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
 async function viewShot(id,btn){
   btn.disabled=true;btn.textContent="جاري التحميل...";
@@ -220,7 +252,19 @@ function vProducts(){
   <div class="row" style="margin-bottom:10px"><button class="b grow" onclick="edit(null)">+ إضافة منتج جديد</button></div>
   <div class="search"><input placeholder="ابحث في المنتجات" value="${esc(PQ)}" oninput="PQ=this.value;vProducts()"></div>
   <div class="box"><b>المنتجات (${list.length})</b>
-  ${list.map(p=>`<div class="it"><img src="${esc(p.img||"")}"><div class="inf"><b>${esc(p.name)}</b><br>${egp(p.price)} ${p.show===false?'<span class="sm2">· مخفي</span>':""} ${p.stock===false?'<span class="sm2">· غير متوفر</span>':""}</div><button class="b sm o" onclick="edit('${esc(p.id)}')">تعديل</button><button class="b sm danger" onclick="delProd('${esc(p.id)}')">حذف</button></div>`).join("")||'<p class="sm2" style="margin-top:8px">مفيش منتجات</p>'}</div>`;
+  ${list.map(p=>`<div class="it"><img src="${esc(p.img||"")}"><div class="inf"><b>${esc(p.name)}</b><br>${egp(p.price)} ${p.show===false?'<span class="sm2">· مخفي</span>':""} ${p.stock===false?'<span class="sm2">· غير متوفر</span>':""}</div><button class="b sm o" onclick="edit('${esc(p.id)}')">تعديل</button><button class="b sm o" onclick="dupProd('${esc(p.id)}')">نسخ</button><button class="b sm o" onclick="tglStock('${esc(p.id)}')">${p.stock===false?"متوفر":"نفد"}</button><button class="b sm danger" onclick="delProd('${esc(p.id)}')">حذف</button></div>`).join("")||'<p class="sm2" style="margin-top:8px">مفيش منتجات</p>'}</div>`;
+}
+async function dupProd(id){
+  const p=LIST.find(x=>x.id===id);if(!p)return;
+  const copy=JSON.parse(JSON.stringify(p));copy.id="";copy.name=p.name+" (نسخة)";copy.show=false;
+  const j=await api({action:"saveProduct",product:copy,photos:[],reviewPhotos:[],clearReviews:false});
+  if(j.ok){const l=await api({action:"listProducts"});LIST=l.products;toast("اتعملت نسخة مخفية — عدّلها قبل ما تظهر");vProducts()}else toast("ماتعملتش");
+}
+async function tglStock(id){
+  const p=LIST.find(x=>x.id===id);if(!p)return;
+  const copy=JSON.parse(JSON.stringify(p));copy.stock=(p.stock===false)?true:false;
+  const j=await api({action:"saveProduct",product:copy,photos:[],reviewPhotos:[],clearReviews:false});
+  if(j.ok){const l=await api({action:"listProducts"});LIST=l.products;toast(copy.stock?"المنتج بقى متوفر":"المنتج بقى غير متوفر");vProducts()}else toast("ماتغيرش");
 }
 async function delProd(id){
   const p=LIST.find(x=>x.id===id);
@@ -316,12 +360,21 @@ async function saveZ(){
 }
 // ===== الإعدادات =====
 function vSettings(){
+  const c=CFG;
   $("view").innerHTML=`
-  <div class="box"><b>العربون</b><label>النسبة %</label><input id="sp" inputmode="numeric" value="${ST.pct}"><label>الحد الأقصى (ج.م)</label><input id="sc" inputmode="numeric" value="${ST.cap}"><label>إيميل استلام إشعارات الطلبات</label><input id="se" dir="ltr" type="email" value="${esc(ST.email||"")}"><button class="b" style="width:100%;margin-top:12px" onclick="saveS()">حفظ الإعدادات</button><div id="sm"></div></div>
+  <div class="box"><b>حالة المتجر</b><label>المتجر يستقبل طلبات؟</label><select id="c_open"><option value="1" ${c.store_open!=="0"?"selected":""}>شغال — يستقبل طلبات</option><option value="0" ${c.store_open==="0"?"selected":""}>متوقف مؤقتاً</option></select><label>شريط إعلان أعلى المتجر (سيب فاضي = النص الافتراضي)</label><input id="c_ann" value="${esc(c.ann_text||"")}" placeholder="مثال: خصم 10% على السراير لحد آخر الأسبوع"><label>شحن مجاني فوق (ج.م) — سيب فاضي لو مش عايز</label><input id="c_fs" inputmode="numeric" value="${esc(c.free_ship_over||"")}"><label>رقم واتساب المتجر</label><input id="c_wa" dir="ltr" value="${esc(c.wa_number||"")}" placeholder="201070193220"></div>
+  <div class="box"><b>بيانات تحويل العربون</b><div class="sm2">بتظهر للعميل في صفحة إتمام الطلب.</div><label>طريقة الدفع</label><input id="c_dm" value="${esc(c.dep_method||"")}"><label>رقم الحساب / المحفظة</label><input id="c_da" dir="ltr" value="${esc(c.dep_account||"")}"><label>اسم صاحب الحساب</label><input id="c_dh" value="${esc(c.dep_holder||"")}"><label>ملاحظة (تظهر لو مفيش رقم حساب)</label><input id="c_dn" value="${esc(c.dep_note||"")}"></div>
+  <div class="box"><b>سياسات المتجر</b><label>سياسة الشحن والتوصيل</label><textarea id="c_sh">${esc(c.ship_policy||"")}</textarea><label>سياسة الاستبدال والاسترجاع</label><textarea id="c_ret">${esc(c.return_policy||"")}</textarea></div>
+  <div class="box"><b>العربون والإشعارات</b><label>النسبة %</label><input id="sp" inputmode="numeric" value="${ST.pct}"><label>الحد الأقصى (ج.م)</label><input id="sc" inputmode="numeric" value="${ST.cap}"><label>إيميل استلام إشعارات الطلبات</label><input id="se" dir="ltr" type="email" value="${esc(ST.email||"")}"><button class="b" style="width:100%;margin-top:12px" onclick="saveS()">حفظ كل الإعدادات</button><div id="sm"></div></div>
   <div class="box"><b>روابط سريعة</b><div class="row" style="margin-top:8px"><a class="b sm o" style="text-decoration:none" href="./" target="_blank">فتح المتجر</a></div></div>
   <button class="b o" style="width:100%" onclick="sessionStorage.clear();PASS='';location.reload()">خروج من اللوحة</button>`;
 }
-async function saveS(){const j=await api({action:"saveSettings",pct:$("sp").value,cap:$("sc").value,email:$("se").value});$("sm").innerHTML=j.ok?'<div class="msg ok">تم الحفظ</div>':'<div class="msg er">قيم غير صالحة</div>';if(j.ok){ST={pct:Number($("sp").value),cap:Number($("sc").value),email:$("se").value.trim()}}}
+async function saveS(){
+  const cfg={store_open:$("c_open").value,ann_text:$("c_ann").value.trim(),free_ship_over:$("c_fs").value.trim(),wa_number:$("c_wa").value.trim(),dep_method:$("c_dm").value.trim(),dep_account:$("c_da").value.trim(),dep_holder:$("c_dh").value.trim(),dep_note:$("c_dn").value.trim(),ship_policy:$("c_sh").value.trim(),return_policy:$("c_ret").value.trim()};
+  const a=await api({action:"saveSettings",pct:$("sp").value,cap:$("sc").value,email:$("se").value});
+  const b=await api({action:"saveConfig",cfg});
+  if(a.ok&&b.ok){ST={pct:Number($("sp").value),cap:Number($("sc").value),email:$("se").value.trim()};CFG=Object.assign({},CFG,cfg);$("sm").innerHTML='<div class="msg ok">تم الحفظ ✓ والتغييرات هتظهر في المتجر خلال دقيقة</div>'}else $("sm").innerHTML='<div class="msg er">فيه قيم مش صالحة</div>';
+}
 // init
 addEventListener("resize",()=>{if(TAB==="home")drawChart()});
 if(PASS){tryLogin(PASS).then(boot).catch(()=>{PASS="";sessionStorage.removeItem("bn_pass");showLogin()})}else showLogin();
