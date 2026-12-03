@@ -135,7 +135,15 @@ textarea{min-height:84px;resize:vertical}
  .thumb{width:40px;height:48px}
  .acts .b{font-size:11.5px;padding:6px 8px}
 }
-@media(max-width:760px){.tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.tabs>*{flex:0 0 auto;white-space:nowrap}.tbl{min-width:620px}.tbl td,.tbl th{white-space:nowrap}.thumb{width:44px;height:44px}}</style>
+@media(max-width:760px){.tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.tabs>*{flex:0 0 auto;white-space:nowrap}.tbl{min-width:620px}.tbl td,.tbl th{white-space:nowrap}.thumb{width:44px;height:44px}}.mwrap{position:relative;display:inline-block;margin:10px 0}
+.mwrap img{width:150px;height:150px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block;background:var(--line2)}
+.mwrap .b{position:absolute;bottom:8px;right:8px}
+.mempty{width:150px;height:150px;border:1.5px dashed var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--mut);margin:10px 0;padding:10px}
+.pv{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.pvbox{position:relative}
+.pvbox img{width:74px;height:74px;object-fit:cover;border-radius:11px;border:1px solid var(--line);display:block;background:var(--line2)}
+.pvx{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#b3261e;font-size:12px;line-height:1;cursor:pointer;padding:0}
+</style>
 <div id="loginw" class="loginwrap hidden"><div class="loginbox"><div class="lg">BN</div><h2>لوحة تحكم المتجر</h2><p>ادخل بكلمة السر بتاعة المتجر</p><label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button class="b" style="width:100%;margin-top:14px" onclick="doLogin()">دخول</button><div id="lm"></div></div></div>
 <div id="mainw" class="shell hidden">
   <aside class="sb">
@@ -154,6 +162,8 @@ textarea{min-height:84px;resize:vertical}
 const EP="https://script.google.com/macros/s/AKfycbwkXOw3J_rsskt-Bs_7khYX68pcsJirgk4Z5LT4yjpNYzFfhqu0-8S2x0lbKg5Tuhbnpw/exec";
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const egp=n=>Number(n||0).toLocaleString("en-US")+" ج.م";
+const realImg=u=>/^(https?:|data:image)/i.test(String(u||""))?String(u):"";
+const pimg=p=>{const a=(p&&p.imgs&&p.imgs[0])||realImg(p&&p.img)||"";return a||"ph.svg"};
 const STATUSES=["بانتظار تأكيد التحويل","مؤكد","قيد التجهيز","تم الشحن","تم التسليم","ملغي"];
 const GOVS=["القاهرة","الجيزة","الإسكندرية","القليوبية","الدقهلية","الشرقية","الغربية","المنوفية","البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","مطروح","شمال سيناء","جنوب سيناء","البحر الأحمر","الوادي الجديد"];
 let PASS=sessionStorage.getItem("bn_pass")||"";
@@ -205,6 +215,7 @@ function vHome(){
     <div class="kpi"><div class="kic" style="background:#e3f0fb;color:#1f5c96">${I("box")}</div><span>إجمالي المبيعات</span><b>${egp(rev)}</b><div class="sub">بدون الطلبات الملغية</div></div>
     <div class="kpi"><div class="kic" style="background:#efe7f8;color:#5b3f84">${I("truck")}</div><span>العربون المستحق</span><b>${egp(dep)}</b><div class="sub">من الطلبات الجارية</div></div>
   </div>
+  <div class="box" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b class="grow" style="font-size:13px">إجراءات سريعة</b><button class="b sm" onclick="go('products');edit(null)">+ منتج جديد</button><button class="b sm o" onclick="go('coupons')">إنشاء كوبون</button><button class="b sm o" onclick="go('cats')">إدارة الأقسام</button></div>
   <div class="box"><div class="row" style="margin-bottom:8px"><b class="grow">مبيعات آخر 14 يوم</b><span class="sm2">بالإجمالي، بدون الملغي</span></div><canvas class="chart" id="ch"></canvas></div>
   <div class="hgrid">
     <div class="box"><div class="row"><b class="grow">أحدث الطلبات</b><button class="b sm o" onclick="go('orders')">كل الطلبات</button></div>
@@ -351,7 +362,7 @@ function vProducts(){
    <div class="row" style="padding:14px 16px;border-bottom:1px solid var(--line)"><b class="grow">المنتجات (${list.length})</b><span class="sm2">الصور والأسعار بتتحدث من هنا</span></div>
    ${list.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>المنتج</th><th>السعر</th><th>القسم</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${list.map(p=>`<tr>
-     <td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="thumb" src="${esc(p.img||"ph.svg")}" loading="lazy" onerror="this.onerror=null;this.src='ph.svg'"><div style="min-width:0"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(p.cat||"")}</span></div></div></td>
+     <td><div class="row" style="gap:10px;flex-wrap:nowrap"><img class="thumb" src="${esc(pimg(p))}" loading="lazy" onerror="this.onerror=null;this.src='ph.svg'"><div style="min-width:0"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(p.cat||"")}</span></div></div></td>
      <td><b>${egp(p.price)}</b>${p.old?`<div class="pmeta" style="text-decoration:line-through">${egp(p.old)}</div>`:""}</td>
      <td>${esc(p.cat||"—")}</td>
      <td>${st(p)}</td>
@@ -388,14 +399,38 @@ async function restoreProd(){
   const j=await api({action:"restoreProduct",product:p});
   if(j.ok){trashSet(t.slice(1));toast("رجّعنا المنتج");const l=await api({action:"listProducts"});LIST=l.products;vProducts()}else toast("مش رجع — جرب تاني")
 }
-function edit(id){CUR=LIST.find(p=>p.id==id)||{id:"",name:"",price:"",old:"",cat:"سراير",desc:"",bullets:[],custom:"",stock:null,show:true,imgs:[]};PH=[];RV=[];const p=CUR;
-$("view").innerHTML=`<div class="box"><div class="row"><b class="grow">${p.id?"تعديل منتج":"منتج جديد"}</b><button class="b sm o" onclick="vProducts()">رجوع</button></div><label>اسم المنتج *</label><input id="n" value="${esc(p.name)}"><label>السعر (ج.م) *</label><input id="pr" inputmode="numeric" value="${esc(p.price)}"><label>السعر قبل الخصم (اختياري)</label><input id="old" inputmode="numeric" value="${esc(p.old||"")}"><label>القسم</label><select id="c"><option ${p.cat=="سراير"?"selected":""}>سراير</option><option ${p.cat=="هدايا المواليد"?"selected":""}>هدايا المواليد</option><option ${p.cat=="مستلزمات"?"selected":""}>مستلزمات</option></select><label>وصف</label><textarea id="d">${esc(p.desc)}</textarea><label>مميزات (كل ميزة في سطر)</label><textarea id="b">${esc((p.bullets||[]).join("\n"))}</textarea><label>حقل مخصص للعميل (مثلا: اسم الطفل للحفر) - اتركه فاضي لو مش محتاجه</label><input id="cu" value="${esc(p.custom||"")}"><label>التوفر</label><select id="st"><option value="" ${p.stock===null?"selected":""}>ما أعرضش حاجة</option><option value="1" ${p.stock===true?"selected":""}>متوفر</option><option value="0" ${p.stock===false?"selected":""}>غير متوفر</option></select><label>الصور (حتى 4)</label><input id="f" type="file" accept="image/*" multiple onchange="pick(this)"><div class="pv" id="pv">${(p.imgs||[]).map(u=>`<img src="${esc(u)}">`).join("")}</div><div class="sm2">لو رفعت صور جديدة هتحل محل القديمة.</div><label>صور آراء العملاء لهذا المنتج (صور حقيقية فقط، حتى 6)</label><input id="rf" type="file" accept="image/*" multiple onchange="pickR(this)"><div class="pv" id="rv">${(p.reviews||[]).map(u=>`<img src="${esc(u)}">`).join("")}</div><label><input type="checkbox" id="rc" style="width:auto"> مسح الآراء الحالية قبل الإضافة</label><label><input type="checkbox" id="sh" style="width:auto" ${p.show!==false?"checked":""}> يظهر في المتجر</label><button class="b" style="width:100%;margin-top:14px" id="sv" onclick="save()">حفظ</button><div id="m"></div></div>`}
+let MAIN="",EXT=[];
+function edit(id){
+  CUR=LIST.find(p=>p.id==id)||{id:"",name:"",price:"",old:"",cat:"",desc:"",bullets:[],custom:"",stock:null,show:true,imgs:[]};
+  PH=[];const p=CUR;
+  MAIN=(p.imgs&&p.imgs[0])||realImg(p.img)||"";
+  EXT=((p.imgs||[]).slice(1)).map(realImg).filter(Boolean);
+  RV=((p.reviews||[]).map(realImg)).filter(Boolean);
+  const cats=catList().filter(c=>!c.h||c.n===p.cat);
+  const base=cats.length?cats:[{n:"سراير"},{n:"هدايا المواليد"},{n:"مستلزمات"}];
+  if(p.cat&&!base.some(c=>c.n===p.cat))base.push({n:p.cat});
+  const catOpts=base.map(c=>`<option ${p.cat===c.n?"selected":""}>${esc(c.n)}</option>`).join("");
+  $("view").innerHTML=`<div class="box"><div class="row"><b class="grow">${p.id?"تعديل منتج":"منتج جديد"}</b><button class="b sm o" onclick="vProducts()">رجوع</button></div><label>اسم المنتج *</label><input id="n" value="${esc(p.name)}"><label>السعر (ج.م) *</label><input id="pr" inputmode="numeric" value="${esc(p.price)}"><label>السعر قبل الخصم (اختياري)</label><input id="old" inputmode="numeric" value="${esc(p.old||"")}"><label>القسم</label><select id="c">${catOpts}</select><label>وصف</label><textarea id="d">${esc(p.desc)}</textarea><label>مميزات (كل ميزة في سطر)</label><textarea id="b">${esc((p.bullets||[]).join("\n"))}</textarea><label>حقل مخصص للعميل (مثلا: اسم الطفل للحفر) - اتركه فاضي لو مش محتاجه</label><input id="cu" value="${esc(p.custom||"")}"><label>التوفر</label><select id="st"><option value="" ${p.stock===null?"selected":""}>ما أعرضش حاجة</option><option value="1" ${p.stock===true?"selected":""}>متوفر</option><option value="0" ${p.stock===false?"selected":""}>غير متوفر</option></select><label><input type="checkbox" id="sh" style="width:auto" ${p.show!==false?"checked":""}> يظهر في المتجر</label><button class="b" style="width:100%;margin-top:14px" id="sv" onclick="save()">حفظ</button><div id="m"></div></div>
+  <div class="box"><div class="row" style="margin-bottom:6px"><b class="grow">الصورة الرئيسية للمنتج</b><span class="sm2">تظهر في كارت المنتج وأول صفحة المنتج</span></div><div id="mi"></div><input id="fm" type="file" accept="image/*" onchange="pickMain(this)"><div class="sm2">صورة واحدة. أي صورة جديدة بتحل محل القديمة.</div></div>
+  <div class="box"><div class="row" style="margin-bottom:6px"><b class="grow">صور إضافية</b><span class="sm2">حتى 3 صور</span></div><div class="pv" id="pv"></div><input id="fe" type="file" accept="image/*" multiple onchange="pickExtra(this)"><div class="sm2">بتظهر تحت الصورة الرئيسية في صفحة المنتج.</div></div>
+  <div class="box"><div class="row" style="margin-bottom:6px"><b class="grow">صور آراء العملاء (تقييمات)</b><span class="sm2">حتى 6 صور</span></div><div class="pv" id="rv"></div><input id="rf" type="file" accept="image/*" multiple onchange="pickR(this)"><div class="sm2">صور حقيقية من عملاء بس — بتظهر في قسم التقييمات تحت صفحة المنتج.</div><label><input type="checkbox" id="rc" style="width:auto"> مسح صور الآراء الحالية قبل الإضافة</label></div>`;
+  renderImgs();
+}
+function renderImgs(){
+  const mi=$("mi"); if(mi)mi.innerHTML=MAIN?`<div class="mwrap"><img src="${esc(MAIN)}"><button class="b sm danger" onclick="clrMain()">مسح الصورة</button></div>`:`<div class="mempty">لسه مفيش صورة رئيسية</div>`;
+  const pv=$("pv"); if(pv)pv.innerHTML=EXT.map((u,i)=>`<div class="pvbox"><img src="${esc(u)}"><button class="pvx" onclick="rmExtra(${i})" aria-label="مسح">✕</button></div>`).join("")||'<span class="sm2">مفيش صور إضافية</span>';
+  const rv=$("rv"); if(rv)rv.innerHTML=RV.map((u,i)=>`<div class="pvbox"><img src="${esc(u)}"><button class="pvx" onclick="rmRev(${i})" aria-label="مسح">✕</button></div>`).join("")||'<span class="sm2">مفيش صور آراء</span>';
+}
+function clrMain(){MAIN="";renderImgs()}
+function rmExtra(i){EXT.splice(i,1);renderImgs()}
+function rmRev(i){RV.splice(i,1);renderImgs()}
+async function pickMain(i){const f=i.files[0];if(!f)return;MAIN=await shrink(f);i.value="";renderImgs()}
+async function pickExtra(i){const add=await Promise.all([...i.files].map(shrink));EXT=EXT.concat(add).slice(0,3);i.value="";renderImgs()}
 function shrink(f){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.85))};im.src=r.result};r.readAsDataURL(f)})}
-async function pickR(i){RV=await Promise.all([...i.files].slice(0,6).map(shrink));$("rv").innerHTML=RV.map(u=>`<img src="${u}">`).join("")}
-async function pick(i){PH=await Promise.all([...i.files].slice(0,4).map(shrink));$("pv").innerHTML=PH.map(u=>`<img src="${u}">`).join("")}
+async function pickR(i){const add=await Promise.all([...i.files].map(shrink));RV=RV.concat(add).slice(0,6);i.value="";renderImgs()}
 async function save(){const n=$("n").value.trim(),pr=Number($("pr").value);if(!n||!(pr>0)){$("m").innerHTML='<div class="msg er">اكتب الاسم والسعر</div>';return}
 $("sv").disabled=true;$("sv").textContent="جاري الحفظ...";
-const o={action:"saveProduct",product:{id:CUR.id,name:n,price:pr,old:Number($("old").value)||0,cat:$("c").value,desc:$("d").value.trim(),bullets:$("b").value.split("\n").map(x=>x.trim()).filter(Boolean),custom:$("cu").value.trim(),stock:$("st").value===""?null:$("st").value==="1",show:$("sh").checked},photos:PH,reviewPhotos:RV,clearReviews:$("rc").checked};
+const o={action:"saveProduct",product:{id:CUR.id,name:n,price:pr,old:Number($("old").value)||0,cat:$("c").value,desc:$("d").value.trim(),bullets:$("b").value.split("\n").map(x=>x.trim()).filter(Boolean),custom:$("cu").value.trim(),stock:$("st").value===""?null:$("st").value==="1",show:$("sh").checked},photos:[MAIN].concat(EXT).filter(Boolean),reviewPhotos:RV,clearReviews:$("rc").checked};
 try{const j=await api(o);if(!j.ok)throw new Error(j.error||"");const l=await api({action:"listProducts"});LIST=l.products;$("m").innerHTML='<div class="msg ok">تم الحفظ ✓ وهيظهر في المتجر خلال دقيقة</div>';setTimeout(vProducts,1200)}catch(e){$("m").innerHTML='<div class="msg er">ماتحفظش: '+esc(e.message)+'</div>';$("sv").disabled=false;$("sv").textContent="حفظ"}}
 // ===== الموردون =====
 function supDistinct(k){return [...new Set(SUPS.map(s=>s[k]).filter(Boolean))]}
@@ -581,4 +616,11 @@ async function delCat(i){
   if(!confirm("حذف قسم «"+c.n+"»؟")) return;
   l.splice(i,1); await saveCats(l);
 }
+
+// ===== بدء التشغيل =====
+(async function(){
+  if(!PASS){ showLogin(); return; }
+  try{ await boot(); }
+  catch(e){ PASS=""; try{sessionStorage.removeItem("bn_pass")}catch(_){} showLogin(); }
+})();
 </script></html>
