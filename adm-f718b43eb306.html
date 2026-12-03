@@ -248,7 +248,9 @@ function vCustomers(){
 let CUR=null,PH=[],RV=[],PQ="";
 function vProducts(){
   const list=LIST.filter(p=>!PQ||p.name.includes(PQ));
+  const TR=trash();
   $("view").innerHTML=`
+  ${TR.length?`<div class="box" style="background:#fff3e6;border:1px dashed #c98b4b;display:flex;align-items:center;gap:10px;justify-content:space-between"><div class="grow">آخر منتج اتحذف: <b>${esc(TR[0].name||TR[0].id)}</b></div><button class="b sm" onclick="restoreProd()">رجّع المنتج</button><button class="b sm o" onclick="trashSet([]);vProducts()">تجاهل</button></div>`:""}
   <div class="row" style="margin-bottom:10px"><button class="b grow" onclick="edit(null)">+ إضافة منتج جديد</button></div>
   <div class="search"><input placeholder="ابحث في المنتجات" value="${esc(PQ)}" oninput="PQ=this.value;vProducts()"></div>
   <div class="box"><b>المنتجات (${list.length})</b>
@@ -266,11 +268,22 @@ async function tglStock(id){
   const j=await api({action:"saveProduct",product:copy,photos:[],reviewPhotos:[],clearReviews:false});
   if(j.ok){const l=await api({action:"listProducts"});LIST=l.products;toast(copy.stock?"المنتج بقى متوفر":"المنتج بقى غير متوفر");vProducts()}else toast("ماتغيرش");
 }
+function trash(){try{return JSON.parse(localStorage.getItem("bn_trash")||"[]")}catch(e){return[]}}
+function trashSet(a){try{localStorage.setItem("bn_trash",JSON.stringify(a))}catch(e){}}
 async function delProd(id){
-  const p=LIST.find(x=>x.id===id);
-  if(!confirm("حذف المنتج «"+p.name+"» نهائيا من المتجر؟"))return;
+  const p=LIST.find(x=>x.id===id);if(!p)return;
+  const typed=prompt("لحذف المنتج اكتب اسمه بالظبط:\n"+p.name);
+  if(typed===null)return;
+  if(String(typed).trim()!==String(p.name).trim()){toast("الاسم مش مطابق — مفيش حذف");return}
+  const t=trash();t.unshift({id:p.id,json:JSON.stringify(p),name:p.name,ts:Date.now()});trashSet(t.slice(0,10));
   const j=await api({action:"deleteProduct",id});
-  if(j.ok){LIST=LIST.filter(x=>x.id!==id);toast("اتحذف المنتج");vProducts()}else toast("متحذفش");
+  if(j.ok){LIST=LIST.filter(x=>x.id!==id);toast("اتحذف المنتج — تقدر ترجعه من فوق");vProducts()}else{trashSet(trash().filter(x=>x.id!==id));toast("متحذفش")}
+}
+async function restoreProd(){
+  const t=trash();if(!t.length)return;
+  const it=t[0];let p;try{p=JSON.parse(it.json)}catch(e){toast("النسخة الاحتياطية تالفة");return}
+  const j=await api({action:"restoreProduct",product:p});
+  if(j.ok){trashSet(t.slice(1));toast("رجّعنا المنتج");const l=await api({action:"listProducts"});LIST=l.products;vProducts()}else toast("مش رجع — جرب تاني")
 }
 function edit(id){CUR=LIST.find(p=>p.id==id)||{id:"",name:"",price:"",old:"",cat:"سراير",desc:"",bullets:[],custom:"",stock:null,show:true,imgs:[]};PH=[];RV=[];const p=CUR;
 $("view").innerHTML=`<div class="box"><div class="row"><b class="grow">${p.id?"تعديل منتج":"منتج جديد"}</b><button class="b sm o" onclick="vProducts()">رجوع</button></div><label>اسم المنتج *</label><input id="n" value="${esc(p.name)}"><label>السعر (ج.م) *</label><input id="pr" inputmode="numeric" value="${esc(p.price)}"><label>السعر قبل الخصم (اختياري)</label><input id="old" inputmode="numeric" value="${esc(p.old||"")}"><label>القسم</label><select id="c"><option ${p.cat=="سراير"?"selected":""}>سراير</option><option ${p.cat=="هدايا المواليد"?"selected":""}>هدايا المواليد</option><option ${p.cat=="مستلزمات"?"selected":""}>مستلزمات</option></select><label>وصف</label><textarea id="d">${esc(p.desc)}</textarea><label>مميزات (كل ميزة في سطر)</label><textarea id="b">${esc((p.bullets||[]).join("\n"))}</textarea><label>حقل مخصص للعميل (مثلا: اسم الطفل للحفر) - اتركه فاضي لو مش محتاجه</label><input id="cu" value="${esc(p.custom||"")}"><label>التوفر</label><select id="st"><option value="" ${p.stock===null?"selected":""}>ما أعرضش حاجة</option><option value="1" ${p.stock===true?"selected":""}>متوفر</option><option value="0" ${p.stock===false?"selected":""}>غير متوفر</option></select><label>الصور (حتى 4)</label><input id="f" type="file" accept="image/*" multiple onchange="pick(this)"><div class="pv" id="pv">${(p.imgs||[]).map(u=>`<img src="${esc(u)}">`).join("")}</div><div class="sm2">لو رفعت صور جديدة هتحل محل القديمة.</div><label>صور آراء العملاء لهذا المنتج (صور حقيقية فقط، حتى 6)</label><input id="rf" type="file" accept="image/*" multiple onchange="pickR(this)"><div class="pv" id="rv">${(p.reviews||[]).map(u=>`<img src="${esc(u)}">`).join("")}</div><label><input type="checkbox" id="rc" style="width:auto"> مسح الآراء الحالية قبل الإضافة</label><label><input type="checkbox" id="sh" style="width:auto" ${p.show!==false?"checked":""}> يظهر في المتجر</label><button class="b" style="width:100%;margin-top:14px" id="sv" onclick="save()">حفظ</button><div id="m"></div></div>`}
