@@ -535,7 +535,8 @@ async function saveCats(list){
   const j=await api({action:"saveConfig",cfg:cfg});
   if(j&&j.ok){
     CFG.cats=cfg.cats;
-    await api({action:"saveProduct",product:{id:"__cats",name:"أقسام المتجر",price:1,cat:"",desc:"",bullets:[],custom:"",stock:true,show:false,cats:out},photos:[],reviewPhotos:[],clearReviews:false});
+    const host=LIST.find(function(p){return p&&p.id&&String(p.id).charAt(0)!=="_";});
+    if(host){ const c2=JSON.parse(JSON.stringify(host)); c2.cats=out; await api({action:"saveProduct",product:c2,photos:[],reviewPhotos:[],clearReviews:false}); }
     toast("اتحفظ"); vCats();
   } else { toast("ماتحفظش — جرّب تاني"); }
 }
