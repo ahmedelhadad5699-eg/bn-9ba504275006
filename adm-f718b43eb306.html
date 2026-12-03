@@ -254,7 +254,7 @@ function vProducts(){
   <div class="row" style="margin-bottom:10px"><button class="b grow" onclick="edit(null)">+ إضافة منتج جديد</button></div>
   <div class="search"><input placeholder="ابحث في المنتجات" value="${esc(PQ)}" oninput="PQ=this.value;vProducts()"></div>
   <div class="box"><b>المنتجات (${list.length})</b>
-  ${list.map(p=>`<div class="it"><img src="${esc(p.img||"")}"><div class="inf"><b>${esc(p.name)}</b><br>${egp(p.price)} ${p.show===false?'<span class="sm2">· مخفي</span>':""} ${p.stock===false?'<span class="sm2">· غير متوفر</span>':""}</div><button class="b sm o" onclick="edit('${esc(p.id)}')">تعديل</button><button class="b sm o" onclick="dupProd('${esc(p.id)}')">نسخ</button><button class="b sm o" onclick="tglStock('${esc(p.id)}')">${p.stock===false?"متوفر":"نفد"}</button><button class="b sm danger" onclick="delProd('${esc(p.id)}')">حذف</button></div>`).join("")||'<p class="sm2" style="margin-top:8px">مفيش منتجات</p>'}</div>`;
+  ${list.map(p=>`<div class="it"><img src="${esc(p.img||"ph.svg")}" loading="lazy" onerror="this.onerror=null;this.src='ph.svg'"><div class="inf"><b>${esc(p.name)}</b><br>${egp(p.price)} ${p.show===false?'<span class="sm2">· مخفي</span>':""} ${p.stock===false?'<span class="sm2">· غير متوفر</span>':""}</div><button class="b sm o" onclick="edit('${esc(p.id)}')">تعديل</button><button class="b sm o" onclick="dupProd('${esc(p.id)}')">نسخ</button><button class="b sm o" onclick="tglStock('${esc(p.id)}')">${p.stock===false?"متوفر":"نفد"}</button><button class="b sm danger" onclick="delProd('${esc(p.id)}')">حذف</button></div>`).join("")||'<p class="sm2" style="margin-top:8px">مفيش منتجات</p>'}</div>`;
 }
 async function dupProd(id){
   const p=LIST.find(x=>x.id===id);if(!p)return;
