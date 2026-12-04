@@ -50,8 +50,9 @@ details{border-top:1px solid var(--line);padding:14px 0;font-size:14px}details:l
 .tr2{display:grid;gap:6px;margin-top:12px;padding-top:12px;border-top:1px dashed #d9c9b4}
 .tr2 span{display:flex;align-items:center;gap:6px;font-size:12px;color:#5c534c}
 .tr2 svg{width:14px;height:14px;fill:none;stroke:var(--wa);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}.dep p{color:var(--mut);margin:6px 0;line-height:1.8}.acc{background:#fff;border:1px dashed #cfc7c0;border-radius:6px;padding:10px;text-align:center;margin-top:8px}.acc i{color:#b3392f}.bl{list-style:none;padding:0;margin:0 0 14px;font-size:14px;color:#4a423d}.bl li{padding:3px 0}.bl li:before{content:"✓ ";color:var(--acc);font-weight:700}.of{background:#fff3e6;border:1px dashed var(--acc);padding:9px 12px;border-radius:6px;font-size:13px;margin-bottom:14px}.tm{display:grid;gap:12px}.tm div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14px;line-height:1.9}.tm b{display:block;margin-top:6px;color:var(--mut);font-size:12px}.pol{display:grid;gap:10px;grid-template-columns:1fr}.pol div{background:var(--sand);border-radius:10px;padding:14px;font-size:14px;line-height:1.8}.pol b{display:block;color:var(--acc)}.hb{position:absolute;bottom:8px;right:8px;z-index:3;width:36px;height:36px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px #0003;font-size:18px;line-height:1;color:#c9c2bc}.hb.on{color:#c2403a}.row2{display:flex;gap:8px;margin-bottom:14px}.row2 .btn{flex:1;padding:11px;font-size:13px}.lb{position:fixed;inset:0;background:#000d;z-index:70;display:none;overflow:auto;align-items:center;justify-content:center}.lb.on{display:flex}.lx{position:fixed;top:14px;right:14px;z-index:72;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font-size:18px}.lb img{max-width:100%;max-height:100%;cursor:zoom-in;transition:transform .2s}.lb img.z{transform:scale(2);cursor:zoom-out}.cb{position:fixed;bottom:74px;left:14px;max-width:calc(100% - 84px);background:var(--ink);color:#fff;padding:7px 8px 7px 14px;border-radius:30px;z-index:30;font-size:12.5px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0003}
-body.cmp-on .wf{bottom:146px}
-body.cmp-on #app{padding-bottom:64px}
+body.cmp-on .wf{opacity:0;pointer-events:none}
+body.cmp-on #app{padding-bottom:72px}
+body.cmp-on footer{padding-bottom:70px}
 body.cmp-on.nobn #app{padding-bottom:72px}
 .cb a{color:#fff;text-decoration:none}
 .cbx{background:#ffffff1f;border:0;color:#fff;width:26px;height:26px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -323,4 +324,4 @@ addEventListener('scroll',function(){
 let WFO=null;function wfObs(){const w=document.getElementById("wf"),f=document.querySelector("footer");if(!w||!f||!("IntersectionObserver"in window))return;if(WFO)WFO.disconnect();WFO=new IntersectionObserver(es=>{es.forEach(e=>{w.style.opacity=e.isIntersecting?"0":"";w.style.pointerEvents=e.isIntersecting?"none":""})},{threshold:0.1});WFO.observe(f)}
 (function(){const a=document.getElementById("app");if(a&&"MutationObserver"in window){new MutationObserver(()=>wfObs()).observe(a,{childList:true})}wfObs()})();
 </script>
-<!-- v-cats16 --></html>
+<!-- v-cats17 --></html>
