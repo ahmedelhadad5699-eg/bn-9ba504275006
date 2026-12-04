@@ -551,7 +551,7 @@ function vSettings(){
   <button class="b o" style="width:100%" onclick="sessionStorage.clear();PASS='';location.reload()">خروج من اللوحة</button>`;
 }
 async function saveS(){
-  const cfg={store_open:$("c_open").value,ann_text:$("c_ann").value.trim(),free_ship_over:$("c_fs").value.trim(),wa_number:$("c_wa").value.trim(),dep_method:$("c_dm").value.trim(),dep_account:$("c_da").value.trim(),dep_holder:$("c_dh").value.trim(),dep_note:$("c_dn").value.trim(),ship_policy:$("c_sh").value.trim(),return_policy:$("c_ret").value.trim()};
+  const cfg={store_open:$("c_open").value,ann_text:$("c_ann").value.trim(),free_ship_over:$("c_fs").value.trim(),wa_number:$("c_wa").value.trim(),dep_method:$("c_dm").value.trim(),dep_account:(function(v){v=(v||"").trim().replace(/^['"]/,"");return /^0\d{5,}$/.test(v)?"'"+v:v})($("c_da").value),dep_holder:$("c_dh").value.trim(),dep_note:$("c_dn").value.trim(),ship_policy:$("c_sh").value.trim(),return_policy:$("c_ret").value.trim()};
   const a=await api({action:"saveSettings",pct:$("sp").value,cap:$("sc").value,email:$("se").value});
   const b=await api({action:"saveConfig",cfg});
   if(a.ok&&b.ok){ST={pct:Number($("sp").value),cap:Number($("sc").value),email:$("se").value.trim()};CFG=Object.assign({},CFG,cfg);$("sm").innerHTML='<div class="msg ok">تم الحفظ ✓ والتغييرات هتظهر في المتجر خلال دقيقة</div>'}else $("sm").innerHTML='<div class="msg er">فيه قيم مش صالحة</div>';
