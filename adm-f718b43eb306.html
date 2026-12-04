@@ -528,9 +528,9 @@ function dlB(){const b=new Blob(["\ufeffcode,type,value,expiry\n"+BL.map(c=>c+",
 // ===== الشحن =====
 function vShipping(){
   const zmap={};ZONES.forEach(z=>zmap[z.gov]=z.fee);
-  $("view").innerHTML=`<div class="box"><b>مناطق التوصيل ورسوم الشحن</b><div class="sm2" style="margin:4px 0 10px">اكتب رسوم الشحن لكل محافظة بالجنيه. 0 = شحن مجاني. اتركها فاضية لو الرسم بيتحدد مع العميل. العميل بيشوف الرسم في صفحة إتمام الطلب.</div>
+  $("view").innerHTML=`<div class="box"><b>مناطق التوصيل ورسوم الشحن</b><div class="sm2" style="margin:4px 0 10px">الرقم اللي بتكتبه لكل محافظة هو شحن الأوردر اللي فيه سرير (250 لسوهاج والمنيا وقنا وأسوان والأقصر ومطروح، و200 للباقي). الأوردر اللي مفيهوش سرير شحنه 150 ج.م أي محافظة. الفاضي = الافتراضي. العميل بيشوف الرسم في صفحة إتمام الطلب.</div>
   <table class="zt"><tr><th>المحافظة</th><th>الرسوم (ج.م)</th></tr>
-  ${GOVS.map(g=>`<tr><td>${g}</td><td><input inputmode="numeric" dir="ltr" value="${zmap[g]===undefined?"":esc(zmap[g])}" onchange="ZEDIT['${g}']=this.value"></td></tr>`).join("")}</table>
+  ${GOVS.map(g=>`<tr><td>${g}</td><td><input inputmode="numeric" dir="ltr" value="${zmap[g]===undefined?(['سوهاج','المنيا','قنا','أسوان','الأقصر','مطروح'].indexOf(g)>-1?250:200):esc(zmap[g])}" onchange="ZEDIT['${g}']=this.value"></td></tr>`).join("")}</table>
   <button class="b" style="width:100%;margin-top:12px" id="zsv" onclick="saveZ()">حفظ مناطق الشحن</button><div id="zmsg"></div></div>`;
 }
 async function saveZ(){
